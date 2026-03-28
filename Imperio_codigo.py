@@ -1,32 +1,45 @@
 from enum import Enum
+from abc import ABCMeta, abstractmethod
 
 class EUbicacion(Enum):
     ENDOR = 1
     CUMULO_RAIMOS = 2
     NEBULOSA_KALIIDA = 3
 
-class Nave:
+class Usuario(metaclass=ABCMeta):
     def __init__(self, nombre):
         self.nombre = nombre
 
-class EstacionEspacial(Nave):
-    def __init__(self, nombre, tripulacion):
-        super().__init__(nombre)
-        self.tripulacion = tripulacion
+    @abstractmethod
+    def devuelveDatos(self):
+        pass
+
+class Comandante(Usuario):
+    def devuelveDatos(self):
+        return self.nombre
+
+class UnidadCombate(metaclass=ABCMeta):
+    def __init__(self, id):
+        self.id = id
+
+class Nave(UnidadCombate):
+    def __init__(self, id, nombre):
+        super().__init__(id)
+        self.nombre = nombre
 
 class Repuesto:
-    def __init__(self, nombre, precio):
+    def __init__(self, nombre, precio, cantidad):
         self.nombre = nombre
         self.precio = precio
+        self.cantidad = cantidad
 
 class Almacen:
     def __init__(self, nombre):
         self.nombre = nombre
         self.catalogo = []
 
-    def agregarRepuesto(self, repuesto):
-        self.catalogo.append(repuesto)
-
-if __name__ == "__main__":
-    almacen = Almacen("Endor")
-    almacen.agregarRepuesto(Repuesto("Motor", 1000))
+    def buscarRepuesto(self, nombre):
+        for r in self.catalogo:
+            if r.nombre == nombre:
+                return r
+        return None
