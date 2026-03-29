@@ -15,6 +15,7 @@ class ElementoNoEncontradoError(Exception):
 # ==========================================
 # ENUMERACIONES
 # ==========================================
+# Utilizamos Enum para restringir los valores a unas opciones fijas.
 class EUbicacion(Enum):
     ENDOR = 1
     CUMULO_RAIMOS = 2
@@ -28,32 +29,39 @@ class EClaseNave(Enum):
 # ==========================================
 # JERARQUÍA DE USUARIOS
 # ==========================================
+# ABCMeta convierte a Usuario en una clase abstracta. No se pueden crear "Usuarios" genéricos.
 class Usuario(metaclass=ABCMeta):
     def __init__(self, id: int, nombre: str):
         self.id_usuario = id
         self.nombre = nombre
-        
+
+    # @abstractmethod obliga a todas las clases hijas a programar este método    
     @abstractmethod
     def devuelveDatos(self):
         pass
 
+# Comandante hereda de Usuario y reutiliza su constructor con super()
 class Comandante(Usuario):
     def __init__(self, id: int, nombre: str):
         super().__init__(id, nombre)
-        
+
+    # Implementación obligatoria del método abstracto    
     def devuelveDatos(self):
         return f"Comandante: {self.nombre} (ID: {self.id_usuario})"
 
+# Operario hereda de Usuario y reutiliza su constructor con super()
 class Operario(Usuario):
     def __init__(self, id_usuario: int, nombre: str):
         super().__init__(id_usuario, nombre)
-        
+
+    # Implementación obligatoria del método abstracto    
     def devuelveDatos(self):
         return f"Operario: {self.nombre} (ID: {self.id_usuario})"
 
 # ==========================================
 # JERARQUÍA DE NAVES
 # ==========================================
+# Otra clase abstracta para la base de las unidades de combate
 class UnidadCombate(metaclass=ABCMeta):
     def __init__(self, identificador_combate: str, clave_transmision: int):
         self.identificador_combate = identificador_combate
@@ -65,6 +73,10 @@ class UnidadCombate(metaclass=ABCMeta):
 
 # Nave hereda de UnidadCombate e implementa devuelveDatos
 class Nave(UnidadCombate):
+    """
+    Clase que representa una nave genérica.
+    Implementa el método abstracto heredado y añade un catálogo de repuestos.
+    """
     def __init__(self, identificador_combate: str, clave_transmision: int, nombre: str):
         super().__init__(identificador_combate, clave_transmision)
         self.nombre = nombre
@@ -103,6 +115,8 @@ class Repuesto:
         self.nombre = nombre
         self.proveedor = proveedor
         self.precio = precio
+        # Atributo privado
+        # Nadie puede modificar la cantidad directamente sin usar los métodos de control.
         self.__cantidad = cantidad_inicial 
 
     def get_cantidad(self) -> int:
@@ -116,13 +130,13 @@ class Repuesto:
 
     def quitarStock(self, cantidad: int):
         if cantidad < 0:
-            # Desencadenamos la excepción
+            # Desencadenamos la excepción si la cantidad a retirar es negativa
             raise ValueError("Error: La cantidad a retirar no puede ser negativa.")
             
         if cantidad <= self.__cantidad:
             self.__cantidad -= cantidad
         else:
-            # Desencadenamos la excepción
+            # Desencadenamos la excepción si piden mas de lo que hay
             raise StockInsuficienteError(f"Error: Solo quedan {self.__cantidad} uds de {self.nombre}.")    
         
 class Almacen:
@@ -132,6 +146,7 @@ class Almacen:
         self.catalogo_repuestos = [] 
 
     def agregarRepuesto(self, repuesto: Repuesto):
+        # Controlamos que no se agreguen repuestos que ya esten en el almacen
         for r in self.catalogo_repuestos:
             if r.nombre == repuesto.nombre:
                 print(f"El repuesto {repuesto.nombre} ya existe en el almacén.")
@@ -139,6 +154,7 @@ class Almacen:
         self.catalogo_repuestos.append(repuesto)
         
     def buscarRepuesto(self, nombre: str):
+        # Devuelve el objeto si lo encuentra, o None si no.
         for repuesto in self.catalogo_repuestos:
             if repuesto.nombre == nombre:
                 return repuesto
@@ -147,6 +163,7 @@ class Almacen:
 # ==========================================
 # CLASE GESTORA CENTRAL
 # ==========================================
+# Esta clase controla todo el sistema. Es la única con la que interactúa el programa principal.
 class Milmperio:
     def __init__(self):
         self.nombre = "Sistema de Gestión Milmperio"
@@ -154,6 +171,7 @@ class Milmperio:
         self._usuarios = []
         self._naves = []
 
+    # Métodos de registro en el sistema
     def altaUsuario(self, usuario: Usuario):
         self._usuarios.append(usuario)
 
@@ -170,6 +188,9 @@ class Milmperio:
         print()
 
     def adquirirRepuesto(self, nombre_comandante: str, nombre_repuesto: str, cantidad: int, nombre_almacen: str):
+        """
+        Procesa la adquisición de un repuesto por parte de un Comandante.
+        """
         comandante_valido = False # Comprobar que el comandante existe en el sistema
         for u in self._usuarios:
             # Verificamos que se llama así y que es de la clase Comandante
@@ -201,6 +222,9 @@ class Milmperio:
         raise ElementoNoEncontradoError(f"Almacén {nombre_almacen} no encontrado.")
     
     def reponerRepuesto(self, nombre_operario: str, nombre_repuesto: str, cantidad: int, nombre_almacen: str):
+        """
+        Procesa la reposición de un repuesto por parte de un Operario.
+        """
         operario_valido = False # Comprobamos que el operario existe 
         for u in self._usuarios:
             if u.nombre == nombre_operario and isinstance(u, Operario):
